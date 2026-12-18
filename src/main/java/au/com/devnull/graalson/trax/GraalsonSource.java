@@ -1,5 +1,6 @@
 package au.com.devnull.graalson.trax;
 
+import static au.com.devnull.graalson.trax.GraalsonTransformer.JS;
 import jakarta.json.Json;
 import jakarta.json.JsonArray;
 import jakarta.json.JsonException;
@@ -7,7 +8,6 @@ import jakarta.json.JsonObject;
 import jakarta.json.JsonReader;
 import jakarta.json.JsonStructure;
 import jakarta.json.JsonWriter;
-import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStream;
@@ -32,7 +32,7 @@ public final class GraalsonSource
 
     public GraalsonSource(String name, Reader reader) throws IOException {
         this(
-            org.graalvm.polyglot.Source.newBuilder("js", reader, name).build()
+            org.graalvm.polyglot.Source.newBuilder(JS, reader, name).build()
         );
         this.systemId = name;
     }

@@ -8,6 +8,7 @@ import jakarta.json.JsonReader;
 import jakarta.json.JsonWriter;
 import jakarta.json.JsonWriterFactory;
 import java.io.IOException;
+import java.io.StringReader;
 import java.io.StringWriter;
 import java.util.Collections;
 import java.util.HashMap;
@@ -19,6 +20,7 @@ import javax.xml.transform.TransformerConfigurationException;
 import javax.xml.transform.TransformerException;
 import javax.xml.transform.TransformerFactory;
 import org.json.JSONException;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.skyscreamer.jsonassert.JSONAssert;
 import org.skyscreamer.jsonassert.JSONCompareMode;
@@ -31,7 +33,7 @@ public class GraalsonTransformerTest {
 
     @Test
     public void testTransformer()
-        throws TransformerConfigurationException, TransformerException, IOException, JSONException {
+            throws TransformerConfigurationException, TransformerException, IOException, JSONException {
         GraalsonTransformerFactory.useJavaxXmlTransformTransformerFactory();
 
         Map<String, Object> config = new HashMap<>();
@@ -59,8 +61,8 @@ public class GraalsonTransformerTest {
         assertNotNull(((GraalsonResult) result).getValue());
 
         String expected = new Scanner(GraalsonTransformerTest.class.getResourceAsStream("/expected.json"))
-            .useDelimiter("\\Z")
-            .next();
+                .useDelimiter("\\Z")
+                .next();
         String actual = writer.getBuffer().toString();
         System.out.println("actual -->" + actual + "<--");
 
@@ -70,7 +72,7 @@ public class GraalsonTransformerTest {
 
     @Test
     public void testTransformerJsConfig()
-        throws TransformerConfigurationException, TransformerException, IOException, JSONException {
+            throws TransformerConfigurationException, TransformerException, IOException, JSONException {
         GraalsonTransformerFactory.useJavaxXmlTransformTransformerFactory();
 
         StringWriter writer = new StringWriter();
@@ -88,12 +90,32 @@ public class GraalsonTransformerTest {
         assertNotNull(((GraalsonResult) result).getValue());
 
         String expected = new Scanner(GraalsonTransformerTest.class.getResourceAsStream("/expected_config.json"))
-            .useDelimiter("\\Z")
-            .next();
+                .useDelimiter("\\Z")
+                .next();
         String actual = writer.getBuffer().toString();
         System.out.println("actual -->" + actual + "<--");
 
         assertEquals(expected.length(), actual.length());
         JSONAssert.assertEquals(expected, actual, JSONCompareMode.STRICT_ORDER);
+    }
+
+    @Test
+    public void testTransformerNoResult()
+            throws TransformerConfigurationException, TransformerException, IOException, JSONException {
+        GraalsonTransformerFactory.useJavaxXmlTransformTransformerFactory();
+
+        StringWriter writer = new StringWriter();
+        JsonWriterFactory wfactory = Json.createWriterFactory(Collections.EMPTY_MAP);
+        JsonWriter jwriter = wfactory.createWriter(writer);
+
+        JsonReader jreader = Json.createReader(ClassLoader.getSystemClassLoader().getResourceAsStream("default.json"));
+
+        Source template = new GraalsonSource("no_result_template", new StringReader(""));
+
+        Source source = new GraalsonSource(jreader);
+        Result result = new GraalsonResult(jwriter);
+
+        Assertions.assertThrows(TransformerException.class, 
+                () -> TransformerFactory.newInstance().newTemplates(template).newTransformer().transform(source, result));
     }
 }

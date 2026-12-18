@@ -36,6 +36,10 @@ class GraalsonTransformer extends Transformer implements Templates {
     private Map<String, Object> parameters = new HashMap<>();
     private static final GraalsonProvider provider;
 
+    private static final String $$ = "$$";
+    private static final String A_ = "_";
+    private static final String $ = "$";
+
     static {
         synchronized (GraalsonTransformer.class) {
             provider = (GraalsonProvider) JsonProvider.provider();
@@ -43,10 +47,10 @@ class GraalsonTransformer extends Transformer implements Templates {
     }
 
     public GraalsonTransformer(
-        ErrorListener errorListener,
-        URIResolver resolver,
-        GraalsonSource source,
-        JsonMode mode
+            ErrorListener errorListener,
+            URIResolver resolver,
+            GraalsonSource source,
+            JsonMode mode
     ) {
         this(errorListener, resolver, mode);
         this.source = source;
@@ -96,13 +100,17 @@ class GraalsonTransformer extends Transformer implements Templates {
         Map<String, Object> configSnapshot = new HashMap<>(config);
         try {
             Object javaValue = toValue(value);
-            ctx.getBindings("js").putMember("_", javaValue);
-            ctx.getBindings("js").putMember("$$", config);
+            ctx.getBindings(JS).putMember(A_, javaValue);
+            ctx.getBindings(JS).putMember($$, config);
 
             Value resultValue = ctx.eval(this.source.source);
 
-            if (!resultValue.hasMembers() || resultValue.isNull()) {
-                resultValue = ctx.getBindings("js").getMember("$");
+            Value bindings = ctx.getBindings(JS);
+
+            if (bindings.hasMember($)) {
+                resultValue = bindings.getMember($);
+            } else {
+                throw new TransformerException("result member $ not assigned in javascript template");
             }
 
             result.setValue(resultValue);
@@ -111,19 +119,22 @@ class GraalsonTransformer extends Transformer implements Templates {
             config.clear();
             config.putAll(configSnapshot);
 
-            Value bindings = ctx.getBindings("js");
-            if (bindings.hasMember("$")) {
+            Value bindings = ctx.getBindings(JS);
+            if (bindings.hasMember($)) {
                 try {
-                    bindings.removeMember("$");
-                } catch (UnsupportedOperationException ignored) {}
+                    bindings.removeMember($);
+                } catch (UnsupportedOperationException ignored) {
+                }
             }
-            if (bindings.hasMember("_")) {
+            if (bindings.hasMember(A_)) {
                 try {
-                    bindings.removeMember("_");
-                } catch (UnsupportedOperationException ignored) {}
+                    bindings.removeMember(A_);
+                } catch (UnsupportedOperationException ignored) {
+                }
             }
         }
     }
+    public static final String JS = "js";
 
     private void handleStructuredOperation(JsonStructure operand2, GraalsonResult result) throws TransformerException {
         JsonStructure operand1 = this.source.getJsonStructure();
@@ -153,7 +164,7 @@ class GraalsonTransformer extends Transformer implements Templates {
                 //rfc6902 uses stepwise operations
                 if (!(operand1 instanceof JsonArray patchArray)) {
                     throw new TransformerException(
-                        "JSON_PATCH_APPLY requires the first operand to be a JSON array, got " + operand2.getValueType()
+                            "JSON_PATCH_APPLY requires the first operand to be a JSON array, got " + operand2.getValueType()
                     );
                 }
                 outputValue = provider.createPatch(patchArray).apply(operand2);

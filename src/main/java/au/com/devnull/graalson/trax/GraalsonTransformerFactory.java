@@ -23,6 +23,7 @@ public class GraalsonTransformerFactory
     private Map<String, Boolean> features = new HashMap<>();
 
     public static String JSON_MODE_ATTRIBUTE = "JSON_MODE";
+    public static String GraalTemplateLanguage = "TEMPLATE_LANGUAGE_ID";
 
     public static enum JsonMode {
         JSON_TRANSFORM,
